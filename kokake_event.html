@@ -85,6 +85,14 @@
   .tag.count{background:#fbeee3; color:#a24d1e;}
   .tag.attend{background:#e6f4e9; color:var(--ok);}
   .tag.noattend{background:#fdeceb; color:var(--danger);}
+  /* 実施済みイベント：薄いグレーの網掛けで未来イベントと区別 */
+  .card.past{
+    background:repeating-linear-gradient(135deg,#eceeed 0,#eceeed 6px,#e4e7e6 6px,#e4e7e6 12px);
+    border-color:#cfd5d3;
+  }
+  .card.past h3{color:#5f6b67;}
+  .tag.done{background:#8a9490; color:#fff;}
+  .tag.upcoming{background:var(--accent); color:#fff;}
 
   .empty{text-align:center; color:var(--muted); padding:40px 10px; font-size:14px;}
 
@@ -555,13 +563,18 @@ function renderEvents(){
   if(kw){
     evs = evs.filter(e => [e.name,e.organizer,e.purpose,e.venue].join(' ').toLowerCase().includes(kw));
   }
+  const _d = new Date();
+  const todayISO = `${_d.getFullYear()}-${String(_d.getMonth()+1).padStart(2,'0')}-${String(_d.getDate()).padStart(2,'0')}`;
   if(evs.length===0){ list.innerHTML = '<div class="empty">イベントがまだありません。右下の＋から追加してください。</div>'; return; }
   list.innerHTML = evs.map(ev=>{
     const parts = ev.participants || [];
     const invited = parts.filter(p=>p.invited).length;
     const attended = parts.filter(p=>p.attendance==='〇 出席').length;
-    return `<div class="card" onclick="openEventDetail('${ev.id}')">
-      <h3>${esc(ev.name)}</h3>
+    // 開催日が今日より前なら実施済み（当日は「開催予定」扱い、日付未定は区別なし）
+    const isPast = !!ev.date && ev.date < todayISO;
+    const statusTag = !ev.date ? '' : (isPast ? '<span class="tag done">実施済み</span>' : '<span class="tag upcoming">開催予定</span>');
+    return `<div class="card${isPast?' past':''}" onclick="openEventDetail('${ev.id}')">
+      <h3>${statusTag}${esc(ev.name)}</h3>
       <div class="meta">
         ${ev.date? '📅 '+esc(ev.date):''}${ev.startTime? ' '+esc(ev.startTime)+'〜':''} ${ev.venue? ' / 📍 '+esc(ev.venue):''}<br>
         ${ev.organizer? '主催：'+esc(ev.organizer):''}
